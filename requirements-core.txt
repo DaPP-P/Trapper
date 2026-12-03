@@ -1,0 +1,5 @@
+# Luna Core (Windows PC now, GTX 1070 box later)
+python-dotenv>=1.0
+requests>=2.31
+fastapi>=0.110
+uvicorn>=0.29

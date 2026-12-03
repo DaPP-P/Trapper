@@ -1,5 +1,25 @@
+# Python
 venv/
-models/
-*.wav
+venv-win/
 __pycache__/
+*.pyc
+
+# Secrets and login tokens (spotipy stores its Spotify token in .cache)
 .env
+.cache
+**/.cache
+
+# Large downloads - each machine gets these via scripts/pi/setup_pi.sh
+models/
+piper/
+piper-voices/
+*.zip
+*.tar.gz
+*.onnx
+
+# Runtime data and audio
+data/
+*.wav
+
+# Editor backups
+*~

@@ -1,30 +1,57 @@
-from pathlib import Path
-import pygame
+"""
+Alarm sound playback. The sound loops until turned off, or stops by itself
+after LUNA_ALARM_MAX_MINUTES so it never rings all day.
+"""
+
+import os
+import threading
+
+os.environ.setdefault("PYGAME_HIDE_SUPPORT_PROMPT", "1")
+import pygame  # noqa: E402
+
+import config  # noqa: E402
 
 
-alarm_ringing = False
+_ringing = False
+_lock = threading.Lock()
+
+
+def is_ringing():
+    return _ringing
 
 
 def alarm():
-    global alarm_ringing
+    global _ringing
 
-    sound_file = Path(__file__).parent.parent.parent / "media" / "alarm_sound.mp3"
+    with _lock:
+        if _ringing:
+            return
+        print("Alarm is going off.")
 
-    print("Alarm is going off.")
+        if not config.ALARM_SOUND.exists():
+            print(f"[alarm] Sound file missing: {config.ALARM_SOUND}")
+            return
 
-    pygame.mixer.init()
-    pygame.mixer.music.load(sound_file)
-    pygame.mixer.music.play()
+        if not pygame.mixer.get_init():
+            pygame.mixer.init()
+        pygame.mixer.music.load(str(config.ALARM_SOUND))
+        pygame.mixer.music.play(loops=-1)
+        _ringing = True
 
-    alarm_ringing = True
+    timer = threading.Timer(config.ALARM_MAX_MINUTES * 60, turn_off_alarm)
+    timer.daemon = True
+    timer.start()
 
 
 def turn_off_alarm():
-    global alarm_ringing
+    global _ringing
 
-    alarm_ringing = False
+    with _lock:
+        was_ringing = _ringing
+        _ringing = False
+        if pygame.mixer.get_init():
+            pygame.mixer.music.stop()
 
-    if pygame.mixer.get_init():
-        pygame.mixer.music.stop()
-
-    print("Alarm turned off.")
+    if was_ringing:
+        print("Alarm turned off.")
+    return was_ringing

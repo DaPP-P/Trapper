@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Luna">
+<meta name="theme-color" content="#0f1117">
+<title>Luna</title>
+<style>
+  :root {
+    --bg: #0f1117; --panel: #171a23; --line: #262a36; --text: #e8e9ee;
+    --muted: #8b90a0; --accent: #9b8cff; --me: #2c2f6b; --ok: #5fd39a; --warn: #f2b45c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; height: 100dvh;
+    padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  header { display: flex; align-items: center; gap: 10px; padding: 12px 16px;
+    border-bottom: 1px solid var(--line); }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; letter-spacing: .3px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .dot.up { background: var(--ok); }
+  #status { color: var(--muted); font-size: 13px; flex: 1; }
+  header button { background: none; border: 1px solid var(--line); color: var(--text);
+    border-radius: 8px; padding: 6px 10px; font-size: 14px; }
+  main { flex: 1; display: flex; min-height: 0; }
+  #chat { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 80%; padding: 10px 13px; border-radius: 14px; white-space: pre-wrap; word-wrap: break-word; }
+  .me { align-self: flex-end; background: var(--me); border-bottom-right-radius: 4px; }
+  .luna { align-self: flex-start; background: var(--panel); border: 1px solid var(--line); border-bottom-left-radius: 4px; }
+  .meta { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .notice { align-self: center; color: var(--warn); font-size: 13px; text-align: center; }
+  form { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line); align-items: center; }
+  select, input, form button { background: var(--panel); color: var(--text); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; font-size: 16px; }
+  #msg { flex: 1; min-width: 0; }
+  form button { background: var(--accent); color: #0f1117; font-weight: 600; border: none; }
+  aside { width: 300px; border-left: 1px solid var(--line); overflow-y: auto; padding: 14px; }
+  aside h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 14px 0 8px; }
+  aside h2:first-child { margin-top: 0; }
+  .item { display: flex; gap: 8px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .item span { flex: 1; }
+  .item small { display: block; color: var(--muted); }
+  .item button { background: none; border: none; color: var(--muted); font-size: 16px; padding: 0 4px; }
+  .empty { color: var(--muted); font-size: 14px; }
+  @media (max-width: 760px) {
+    aside { display: none; position: fixed; inset: 56px 0 0 0; width: auto; background: var(--bg); z-index: 2; }
+    aside.open { display: block; }
+  }
+  @media (min-width: 761px) { #panelBtn { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="dot" id="dot"></div>
+  <h1>Luna</h1>
+  <div id="status">connecting…</div>
+  <button id="panelBtn" type="button">Lists</button>
+</header>
+<main>
+  <section id="chat">
+    <div id="log"></div>
+    <form id="form" autocomplete="off">
+      <select id="mode" title="Which model">
+        <option value="auto">Auto</option>
+        <option value="fast">Fast</option>
+        <option value="heavy">Heavy</option>
+      </select>
+      <input id="msg" placeholder="Ask Luna…" enterkeyhint="send">
+      <button type="submit">Send</button>
+    </form>
+  </section>
+  <aside id="panel">
+    <h2>Reminders</h2><div id="reminders" class="empty">—</div>
+    <h2>Tasks</h2><div id="tasks" class="empty">—</div>
+    <h2>Memories</h2><div id="memories" class="empty">—</div>
+  </aside>
+</main>
+<script>
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+};
+let token = store.get("lunaToken") || "";
+let lastNotification = Number(store.get("lunaLastNotification") || 0);
+
+async function api(path, options = {}) {
+  const headers = { "Content-Type": "application/json", ...(options.headers || {}) };
+  if (token) headers.Authorization = "Bearer " + token;
+  const resp = await fetch(path, { ...options, headers });
+  if (resp.status === 401) {
+    token = prompt("Luna token (LUNA_CORE_TOKEN):") || "";
+    store.set("lunaToken", token);
+    return api(path, options);
+  }
+  if (!resp.ok) throw new Error((await resp.text()) || resp.statusText);
+  return resp.json();
+}
+
+const log = document.getElementById("log");
+function add(cls, text, meta) {
+  const div = document.createElement("div");
+  div.className = "msg " + cls;
+  div.textContent = text;
+  if (meta) { const m = document.createElement("div"); m.className = "meta"; m.textContent = meta; div.appendChild(m); }
+  log.appendChild(div);
+  log.scrollTop = log.scrollHeight;
+  return div;
+}
+function notice(text) {
+  const div = document.createElement("div");
+  div.className = "notice"; div.textContent = text;
+  log.appendChild(div); log.scrollTop = log.scrollHeight;
+}
+
+document.getElementById("form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const input = document.getElementById("msg");
+  const message = input.value.trim();
+  if (!message) return;
+  input.value = "";
+  add("me", message);
+  const thinking = add("luna", "…");
+  try {
+    const r = await api("/chat", { method: "POST",
+      body: JSON.stringify({ message, mode: document.getElementById("mode").value }) });
+    thinking.textContent = r.reply;
+    const used = (r.tools_used || []).map(t => t.tool + (t.result && t.result.ok === false ? " ✗" : " ✓"));
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    meta.textContent = r.model + " model" + (used.length ? " · " + used.join(", ") : "");
+    thinking.appendChild(meta);
+    if (r.note) notice(r.note);
+    if (used.length) refreshLists();
+  } catch (err) {
+    thinking.textContent = "Couldn't reach Luna Core: " + err.message;
+  }
+});
+
+function when(iso) {
+  return new Date(iso).toLocaleString([], { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+}
+function renderList(id, items, label, sub, onDelete) {
+  const el = document.getElementById(id);
+  el.innerHTML = "";
+  el.className = items.length ? "" : "empty";
+  if (!items.length) { el.textContent = "Nothing yet"; return; }
+  for (const item of items) {
+    const row = document.createElement("div"); row.className = "item";
+    const span = document.createElement("span"); span.textContent = label(item);
+    const s = sub(item); if (s) { const small = document.createElement("small"); small.textContent = s; span.appendChild(small); }
+    const btn = document.createElement("button"); btn.textContent = "✕"; btn.title = "Remove";
+    btn.onclick = async () => { await onDelete(item); refreshLists(); };
+    row.append(span, btn); el.appendChild(row);
+  }
+}
+async function refreshLists() {
+  try {
+    const [reminders, tasks, memories] = await Promise.all([api("/reminders"), api("/tasks"), api("/memories")]);
+    renderList("reminders", reminders, r => r.text,
+      r => when(r.due_at) + (r.repeat !== "none" ? " · " + r.repeat : ""),
+      r => api("/reminders/" + r.id, { method: "DELETE" }));
+    renderList("tasks", tasks, t => t.title, t => t.due_date ? "due " + t.due_date : "",
+      t => api("/tasks/" + t.id + "/done", { method: "POST" }));
+    renderList("memories", memories, m => m.content, m => m.category,
+      m => api("/memories/" + m.id, { method: "DELETE" }));
+  } catch (e) { /* shown via status */ }
+}
+
+async function refreshStatus() {
+  try {
+    const h = await api("/health");
+    const up = h.models.fast.up || h.models.heavy.up;
+    document.getElementById("dot").className = "dot" + (up ? " up" : "");
+    const parts = [];
+    parts.push("fast " + (h.models.fast.up ? "on" : "off"));
+    if (h.models.heavy.url !== h.models.fast.url || h.models.heavy.model !== h.models.fast.model)
+      parts.push("heavy " + (h.models.heavy.up ? "on" : "off"));
+    document.getElementById("status").textContent = parts.join(" · ");
+  } catch (e) {
+    document.getElementById("dot").className = "dot";
+    document.getElementById("status").textContent = "Luna Core offline";
+  }
+}
+
+async function pollNotifications() {
+  try {
+    const items = await api("/notifications?after=" + lastNotification);
+    for (const n of items) {
+      if (lastNotification) notice("⏰ " + n.text);
+      lastNotification = n.id;
+    }
+    store.set("lunaLastNotification", String(lastNotification));
+  } catch (e) {}
+}
+
+document.getElementById("panelBtn").onclick = () => document.getElementById("panel").classList.toggle("open");
+add("luna", "Hi! I can set reminders, keep your to-do list and remember things about you.");
+refreshStatus(); refreshLists(); pollNotifications();
+setInterval(refreshStatus, 30000);
+setInterval(pollNotifications, 20000);
+setInterval(refreshLists, 60000);
+</script>
+</body>
+</html>

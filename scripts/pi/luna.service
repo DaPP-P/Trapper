@@ -1,0 +1,14 @@
+[Unit]
+Description=Luna voice assistant
+After=network-online.target sound.target pipewire.service wireplumber.service
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=__PROJECT_DIR__
+ExecStart=__PROJECT_DIR__/venv/bin/python __PROJECT_DIR__/src/main.py
+Environment=PYTHONUNBUFFERED=1
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

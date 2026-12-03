@@ -1,29 +1,33 @@
 import os
-import requests
-from dotenv import load_dotenv
-from dotenv import load_dotenv
 from datetime import datetime
 
+import requests
 
-load_dotenv()
+import config  # noqa: F401  (loads .env)
+
 
 API_KEY = os.getenv("OPENWEATHER_API_KEY")
+BASE = "https://api.openweathermap.org/data/2.5"
 
 
-def get_weather(location):
-    result = requests.get(
-        "https://api.openweathermap.org/data/2.5/weather",
-        params={
-            "q": location,
-            "units": "metric",
-            "appid": API_KEY
-        }
-    )
+def get_weather(location=None):
+    location = location or config.LOCATION
 
-    data = result.json()
+    if not API_KEY:
+        return "I don't have a weather API key yet. Add OPENWEATHER_API_KEY to the .env file."
 
-    if data["cod"] == 404:
-        return f"I couldn't find the location {location}."
+    params = {"q": location, "units": "metric", "appid": API_KEY}
+
+    try:
+        data = requests.get(f"{BASE}/weather", params=params, timeout=10).json()
+    except requests.RequestException:
+        return "I couldn't reach the weather service."
+
+    # OpenWeather returns "cod" as a string on errors and an int on success.
+    if str(data.get("cod")) != "200":
+        if str(data.get("cod")) == "404":
+            return f"I couldn't find the location {location}."
+        return "The weather service returned an error."
 
     description = data["weather"][0]["description"]
     temperature = round(data["main"]["temp"])
@@ -31,34 +35,19 @@ def get_weather(location):
     high = round(data["main"]["temp_max"])
     low = round(data["main"]["temp_min"])
 
-    location = location.title()
-
-    # Get today's rainfall forecast
-    forecast_result = requests.get(
-        "https://api.openweathermap.org/data/2.5/forecast",
-        params={
-            "q": location,
-            "units": "metric",
-            "appid": API_KEY
-        }
-    )
-
-    forecast_data = forecast_result.json()
-
-    today = datetime.now().date()
     rainfall = 0
-
-    for forecast in forecast_data["list"]:
-        forecast_time = datetime.fromtimestamp(forecast["dt"])
-
-        if forecast_time.date() == today:
-            rainfall += forecast.get("rain", {}).get("3h", 0)
-
-    rainfall = round(rainfall, 1)
+    try:
+        forecast = requests.get(f"{BASE}/forecast", params=params, timeout=10).json()
+        today = datetime.now().date()
+        for entry in forecast.get("list", []):
+            if datetime.fromtimestamp(entry["dt"]).date() == today:
+                rainfall += entry.get("rain", {}).get("3h", 0)
+    except requests.RequestException:
+        pass
 
     return (
-        f"The weather in {location} is {temperature}°C with {description}, "
-        f"feels like {feels_like}°C. "
-        f"Today's high is {high}°C and today's low is {low}°C. "
-        f"About {rainfall} millimetres of rain is expected today."
+        f"It's {temperature} degrees in {location.title()} with {description}, "
+        f"feels like {feels_like}. "
+        f"Today's high is {high} and the low is {low}. "
+        f"About {round(rainfall, 1)} millimetres of rain is expected today."
     )
