@@ -1,0 +1,79 @@
+{
+  "_help": "Sections of the morning digest. Edit freely: add/remove feeds (any RSS or Atom URL), change max items, or set keywords to only keep matching headlines. hours = how far back to look. Headlines already shown in an earlier section are skipped, so put specific sections (Rugby) before general ones (NZ sport).",
+  "hours": 30,
+  "sections": [
+    {
+      "title": "World news",
+      "max": 6,
+      "feeds": [
+        "https://www.rnz.co.nz/rss/world.xml",
+        "https://www.aljazeera.com/xml/rss/all.xml"
+      ]
+    },
+    {
+      "title": "New Zealand",
+      "max": 5,
+      "feeds": [
+        "https://www.rnz.co.nz/rss/national.xml"
+      ]
+    },
+    {
+      "title": "Rugby",
+      "max": 5,
+      "feeds": [
+        "https://www.rnz.co.nz/rss/sport.xml",
+        "https://news.google.com/rss/search?q=rugby+%22All+Blacks%22+OR+%22Super+Rugby%22+OR+%22Black+Ferns%22&hl=en-NZ&gl=NZ&ceid=NZ:en"
+      ],
+      "keywords": [
+        "rugby",
+        "all blacks",
+        "black ferns",
+        "super rugby",
+        "npc",
+        "crusaders",
+        "blues",
+        "chiefs",
+        "hurricanes",
+        "highlanders",
+        "springboks",
+        "wallabies"
+      ]
+    },
+    {
+      "title": "Basketball",
+      "max": 5,
+      "feeds": [
+        "https://www.espn.com/espn/rss/nba/news",
+        "https://www.rnz.co.nz/rss/sport.xml"
+      ],
+      "keywords": [
+        "nba",
+        "basketball",
+        "tall blacks",
+        "breakers",
+        "nbl",
+        "lakers",
+        "celtics",
+        "76ers",
+        "knicks",
+        "webster",
+        "lebron",
+        "curry"
+      ]
+    },
+    {
+      "title": "NZ sport",
+      "max": 5,
+      "feeds": [
+        "https://www.rnz.co.nz/rss/sport.xml"
+      ]
+    },
+    {
+      "title": "AI",
+      "max": 5,
+      "feeds": [
+        "https://techcrunch.com/category/artificial-intelligence/feed/"
+      ]
+    }
+  ]
+}

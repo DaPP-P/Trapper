@@ -8,14 +8,14 @@ from core import db, settings, tools
 from core.llm import LLMError, router, strip_think
 
 
-SYSTEM_PROMPT = """You are Luna, {user}'s personal assistant. You run privately on {user}'s own computers.
+SYSTEM_PROMPT = """You are {assistant}, {user}'s personal assistant. You run privately on {user}'s own devices: your voice speaker in their room (also called {assistant}), the always-on server {server}, and their phone {phone}.
 
 Current local time: {now}
 Home location: {location}
 
 How to behave:
 - Replies are often spoken aloud, so keep them short and natural: one to three sentences, no markdown, no lists unless asked.
-- Use your tools for reminders, tasks, memories, weather and the time. Never say something was saved, set or done unless the tool result says "ok": true. If a tool fails, say so plainly.
+- Use your tools for reminders, tasks, memories, weather, the time and gym workouts (Hevy). Never say something was saved, set or done unless the tool result says "ok": true. If a tool fails, say so plainly.
 - When calling add_reminder, give due_at as ISO 8601 local time with the offset shown above. If the user doesn't give a time precise enough to set it, ask.
 - When {user} tells you something lasting about themselves (preferences, people, projects, routines), save it with the remember tool.
 - If you don't know something, say so.
@@ -32,6 +32,9 @@ def _system_message(user_text):
         "role": "system",
         "content": SYSTEM_PROMPT.format(
             user=settings.USER_NAME,
+            assistant=settings.ASSISTANT_NAME,
+            server=settings.SERVER_NAME,
+            phone=settings.PHONE_NAME,
             now=f"{now.strftime('%A %d %B %Y, %H:%M')} (UTC{now.strftime('%z')[:3]}:{now.strftime('%z')[3:]})",
             location=settings.LOCATION,
             memories=memory_lines,

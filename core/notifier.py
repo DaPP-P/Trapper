@@ -1,6 +1,8 @@
 """
 Background loop that fires due reminders.
 
+Also sends the morning email digest once a day (see digest.py).
+
 When a reminder is due it is recorded in the notifications table (the Pi and
 the web app poll this) and, if NTFY_URL is set, pushed to your phone.
 """
@@ -59,11 +61,15 @@ def check_due(now=None):
 
 
 def _loop():
+    from core import digest  # imported here to avoid a circular import
+
     while True:
         try:
             check_due()
         except Exception as error:
             print(f"[notifier] Error: {error}")
+        # The digest can take a minute (news + AI), so it runs on its own thread.
+        threading.Thread(target=digest.maybe_send, daemon=True, name="luna-digest").start()
         time.sleep(CHECK_EVERY_SECONDS)
 
 

@@ -57,8 +57,9 @@
 <body>
 <header>
   <div class="dot" id="dot"></div>
-  <h1>Luna</h1>
+  <h1>Luna</h1><span style="color:var(--muted);font-size:13px">on Trapper</span>
   <div id="status">connecting…</div>
+  <button id="digestBtn" type="button">Digest</button>
   <button id="panelBtn" type="button">Lists</button>
 </header>
 <main>
@@ -137,7 +138,7 @@ document.getElementById("form").addEventListener("submit", async (e) => {
     if (r.note) notice(r.note);
     if (used.length) refreshLists();
   } catch (err) {
-    thinking.textContent = "Couldn't reach Luna Core: " + err.message;
+    thinking.textContent = "Couldn't reach Trapper: " + err.message;
   }
 });
 
@@ -183,7 +184,7 @@ async function refreshStatus() {
     document.getElementById("status").textContent = parts.join(" · ");
   } catch (e) {
     document.getElementById("dot").className = "dot";
-    document.getElementById("status").textContent = "Luna Core offline";
+    document.getElementById("status").textContent = "Trapper offline";
   }
 }
 
@@ -198,8 +199,10 @@ async function pollNotifications() {
   } catch (e) {}
 }
 
+document.getElementById("digestBtn").onclick = () =>
+  window.open("/digest/preview" + (token ? "?token=" + encodeURIComponent(token) : ""), "_blank");
 document.getElementById("panelBtn").onclick = () => document.getElementById("panel").classList.toggle("open");
-add("luna", "Hi! I can set reminders, keep your to-do list and remember things about you.");
+add("luna", "Hi Daniel! I can set reminders, keep your to-do list, check your Hevy workouts and remember things about you.");
 refreshStatus(); refreshLists(); pollNotifications();
 setInterval(refreshStatus, 30000);
 setInterval(pollNotifications, 20000);

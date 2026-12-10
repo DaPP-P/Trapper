@@ -6,7 +6,8 @@
 #   bash scripts/pi/setup_pi.sh                 # core setup
 #   bash scripts/pi/setup_pi.sh --raspotify     # + make the Pi a Spotify speaker "Luna"
 #   bash scripts/pi/setup_pi.sh --service       # + start Luna automatically at boot
-#   bash scripts/pi/setup_pi.sh --raspotify --service
+#   bash scripts/pi/setup_pi.sh --hostname luna     # + rename the Pi to "luna" (ssh pidaniel@luna.local)
+#   bash scripts/pi/setup_pi.sh --hostname luna --raspotify --service
 
 set -euo pipefail
 
@@ -15,12 +16,15 @@ cd "$PROJECT_DIR"
 
 WANT_RASPOTIFY=0
 WANT_SERVICE=0
-for arg in "$@"; do
-    case "$arg" in
+NEW_HOSTNAME=""
+while [ $# -gt 0 ]; do
+    case "$1" in
         --raspotify) WANT_RASPOTIFY=1 ;;
         --service)   WANT_SERVICE=1 ;;
-        *) echo "Unknown option: $arg"; exit 1 ;;
+        --hostname)  NEW_HOSTNAME="${2:-}"; shift ;;
+        *) echo "Unknown option: $1"; exit 1 ;;
     esac
+    shift
 done
 
 step() { echo; echo ">>> $1"; }
@@ -138,6 +142,18 @@ if [ "$WANT_SERVICE" = 1 ]; then
     systemctl --user daemon-reload
     systemctl --user enable --now luna
     echo "Luna service started. Logs: journalctl --user -u luna -f"
+fi
+
+# 9. Optional: rename the Pi ------------------------------------------------------
+if [ -n "$NEW_HOSTNAME" ] && [ "$(hostname)" != "$NEW_HOSTNAME" ]; then
+    step "Renaming this Pi to '$NEW_HOSTNAME'"
+    if command -v raspi-config >/dev/null; then
+        sudo raspi-config nonint do_hostname "$NEW_HOSTNAME"
+    else
+        sudo hostnamectl set-hostname "$NEW_HOSTNAME"
+        sudo sed -i -E "s/^(127\.0\.1\.1\s+).*/\1$NEW_HOSTNAME/" /etc/hosts
+    fi
+    warn "Reboot to finish renaming (sudo reboot). Afterwards connect with: ssh $USER@$NEW_HOSTNAME.local"
 fi
 
 step "Done"

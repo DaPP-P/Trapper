@@ -1,5 +1,5 @@
 """
-Luna Core settings. Everything can be overridden in the project's .env file.
+Trapper (server) settings. Everything can be overridden in the project's .env file.
 
 Models
 ------
@@ -61,12 +61,36 @@ DATA_DIR = Path(_env("LUNA_DATA_DIR", PROJECT_ROOT / "data"))
 DB_PATH = Path(_env("LUNA_DB_PATH", DATA_DIR / "luna.db"))
 
 USER_NAME = _env("LUNA_USER_NAME", "Daniel")
+
+# Device names: the assistant/Pi is Luna, this server is Trapper, the phone is Felix.
+ASSISTANT_NAME = _env("ASSISTANT_NAME", "Luna")
+SERVER_NAME = _env("SERVER_NAME", "Trapper")
+PHONE_NAME = _env("PHONE_NAME", "Felix")
 LOCATION = _env("LUNA_LOCATION", "Auckland")
 OPENWEATHER_API_KEY = _env("OPENWEATHER_API_KEY")
 
 # Optional push notifications via ntfy (https://ntfy.sh), e.g.
 # NTFY_URL=https://ntfy.sh/luna-daniel-7f3k9   (pick a long, unguessable topic)
 NTFY_URL = _env("NTFY_URL")
+
+# Hevy workout tracker (Hevy Pro): key from https://hevy.com/settings?developer
+HEVY_API_KEY = _env("HEVY_API_KEY")
+
+
+# --- Morning email digest ----------------------------------------------------
+
+DIGEST_ENABLED = _env("DIGEST_ENABLED", "true").lower() in ("1", "true", "yes")
+DIGEST_TIME = _env("DIGEST_TIME", "06:30")             # 24h local time
+DIGEST_CATCHUP_UNTIL = _env("DIGEST_CATCHUP_UNTIL", "11:00")  # send late if Trapper was off
+DIGEST_TO = _env("DIGEST_TO")
+DIGEST_USE_AI = _env("DIGEST_USE_AI", "true").lower() in ("1", "true", "yes")
+DIGEST_FEEDS_FILE = Path(_env("DIGEST_FEEDS_FILE", PROJECT_ROOT / "config" / "digest.json"))
+
+SMTP_HOST = _env("SMTP_HOST", "smtp.gmail.com")
+SMTP_PORT = int(_env("SMTP_PORT", "587"))
+SMTP_USER = _env("SMTP_USER")
+SMTP_PASSWORD = _env("SMTP_PASSWORD")      # Gmail: an App Password, not your normal password
+DIGEST_FROM = _env("DIGEST_FROM") or SMTP_USER
 
 
 # --- Models ------------------------------------------------------------------

@@ -8,7 +8,7 @@ import json
 
 import requests
 
-from core import db, settings
+from core import db, hevy, settings
 
 
 def _parse_due(value):
@@ -104,6 +104,13 @@ def get_weather(location=None):
     }
 
 
+def get_workouts(days=7):
+    try:
+        return {"ok": True, **hevy.weekly_summary(int(days))}
+    except hevy.HevyError as error:
+        return {"ok": False, "error": str(error)}
+
+
 # --- Schemas sent to the model -----------------------------------------------
 
 def _fn(name, description, properties=None, required=None):
@@ -156,6 +163,10 @@ TOOLS = [
         },
         ["content"]),
     _fn("forget", "Delete a saved memory by id.", {"id": {"type": "integer"}}, ["id"]),
+    _fn("get_workouts",
+        "Get the user's gym workouts from the Hevy app for the last N days "
+        "(title, date, duration, exercises, sets, volume).",
+        {"days": {"type": "integer", "description": "How many days back, default 7"}}),
     _fn("get_weather", "Get the current weather.",
         {"location": {"type": "string", "description": "City, defaults to the user's home"}}),
 ]
@@ -171,6 +182,7 @@ _IMPLEMENTATIONS = {
     "remember": remember,
     "forget": forget,
     "get_weather": get_weather,
+    "get_workouts": get_workouts,
 }
 
 

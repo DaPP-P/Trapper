@@ -49,6 +49,11 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at   TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS kv (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
+
 CREATE TABLE IF NOT EXISTS notifications (
     id         INTEGER PRIMARY KEY AUTOINCREMENT,
     kind       TEXT NOT NULL,
@@ -222,3 +227,15 @@ def add_notification(kind, text):
 
 def notifications_after(after_id=0):
     return query("SELECT * FROM notifications WHERE id > ? ORDER BY id", (after_id,))
+
+
+# --- Small key/value store (e.g. when the digest was last sent) --------------
+
+def get_value(key, default=None):
+    rows = query("SELECT value FROM kv WHERE key = ?", (key,))
+    return rows[0]["value"] if rows else default
+
+
+def set_value(key, value):
+    execute("INSERT INTO kv (key, value) VALUES (?, ?) "
+            "ON CONFLICT(key) DO UPDATE SET value = excluded.value", (key, value))
